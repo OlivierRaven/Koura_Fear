@@ -1,0 +1,3 @@
+"term","chisq","df","p.value"
+"treatment:light",0.906,2,0.636
+"treatment:period",5.096,2,0.078

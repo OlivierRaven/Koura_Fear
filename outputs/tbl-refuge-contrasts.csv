@@ -1,0 +1,22 @@
+"question","condition","contrast","odds.ratio","SE","asymp.LCL","asymp.UCL","p.value"
+"Treatment contrasts (headline)","all","catfish / control",1.753,1.497,0.228,13.461,0.883
+"Treatment contrasts (headline)","all","eel / control",0.614,0.494,0.09,4.189,0.905
+"Treatment contrasts (headline)","all","catfish / eel",2.853,2.4,0.383,21.254,0.512
+"Predator vs control (headline)","all","predator / control",1.038,0.742,0.256,4.212,0.959
+"Light vs dark rounds","all","light / dark",4.383,3.005,1.143,16.8,0.031
+"Treatment contrasts by light (descriptive)","light","catfish / control",0.806,0.987,0.043,14.973,0.997
+"Treatment contrasts by light (descriptive)","light","eel / control",0.391,0.452,0.025,6.18,0.802
+"Treatment contrasts by light (descriptive)","light","catfish / eel",2.061,2.48,0.116,36.483,0.908
+"Treatment contrasts by light (descriptive)","dark","catfish / control",3.811,4.35,0.25,58.175,0.563
+"Treatment contrasts by light (descriptive)","dark","eel / control",0.964,1.071,0.068,13.673,1
+"Treatment contrasts by light (descriptive)","dark","catfish / eel",3.951,4.38,0.28,55.761,0.517
+"Predator vs control by light (descriptive)","light","predator / control",0.562,0.577,0.075,4.202,0.574
+"Predator vs control by light (descriptive)","dark","predator / control",1.917,1.879,0.281,13.093,0.507
+"Treatment contrasts by period (descriptive)","during","catfish / control",2.761,2.512,0.314,24.244,0.602
+"Treatment contrasts by period (descriptive)","during","eel / control",1.534,1.33,0.194,12.152,0.946
+"Treatment contrasts by period (descriptive)","during","catfish / eel",1.8,1.6,0.215,15.039,0.881
+"Treatment contrasts by period (descriptive)","after","catfish / control",1.113,1.099,0.105,11.75,0.999
+"Treatment contrasts by period (descriptive)","after","eel / control",0.246,0.23,0.026,2.296,0.35
+"Treatment contrasts by period (descriptive)","after","catfish / eel",4.524,4.369,0.451,45.384,0.314
+"Predator vs control by period (descriptive)","during","predator / control",2.058,1.583,0.455,9.297,0.348
+"Predator vs control by period (descriptive)","after","predator / control",0.523,0.435,0.103,2.67,0.436

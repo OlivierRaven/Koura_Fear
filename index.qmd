@@ -170,8 +170,18 @@ Olivier V. Raven, Calum MacNeil, Finnbar Lee, Robin Holmes, Ian A. K. Kusabs, Fr
 #| echo: false
 #| output: asis
 #| eval: !expr knitr::is_html_output()
-.i <- file.path(dirname(knitr::current_input(dir = TRUE)), "02_koura_fear", "images", "ch2_cover.jpg")
-if (file.exists(.i)) cat(sprintf('<div class="ch-hero-wrap"><img class="ch-hero-img" src="%s" alt=""><div class="ch-hero-fade"></div><div class="ch-hero-text"><span class="ch-eyebrow">Chapter 2</span><span class="ch-hero-title">Native vs. Novel Threats</span></div></div>', knitr::image_uri(.i)))
+.i <- file.path(
+  dirname(knitr::current_input(dir = TRUE)),
+  "02_koura_fear",
+  "images",
+  "ch2_cover.jpg"
+)
+if (file.exists(.i)) {
+  cat(sprintf(
+    '<div class="ch-hero-wrap"><img class="ch-hero-img" src="%s" alt=""><div class="ch-hero-fade"></div><div class="ch-hero-text"><span class="ch-eyebrow">Chapter 2</span><span class="ch-hero-title">Native vs. Novel Threats</span></div></div>',
+    knitr::image_uri(.i)
+  ))
+}
 ```
 
 # Chapter 2 Native vs. Novel Threats {.unnumbered .ch-page-heading}
@@ -181,8 +191,13 @@ if (file.exists(.i)) cat(sprintf('<div class="ch-hero-wrap"><img class="ch-hero-
 #| label: start-ch2
 #| include: false
 
-chapter_dir <- normalizePath(file.path(dirname(knitr::current_input(dir = TRUE)), "02_koura_fear"))
-if (!dir.exists(chapter_dir)) chapter_dir <- normalizePath(dirname(knitr::current_input(dir = TRUE)))
+chapter_dir <- normalizePath(file.path(
+  dirname(knitr::current_input(dir = TRUE)),
+  "02_koura_fear"
+))
+if (!dir.exists(chapter_dir)) {
+  chapter_dir <- normalizePath(dirname(knitr::current_input(dir = TRUE)))
+}
 fig_labels <- c("fig-emmeans-stratified", "fig-refuge-plot", "fig-feeding-plot")
 out_dir <- file.path(chapter_dir, "outputs")
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
@@ -194,36 +209,54 @@ qmd_lines <- readLines(file.path(chapter_dir, "analysis.qmd"), warn = FALSE)
 in_r_chunk <- FALSE
 r_lines <- character(0)
 for (ln in qmd_lines) {
-  if (grepl("^```\\{[rR]", ln)) { in_r_chunk <- TRUE; next }
-  if (grepl("^```", ln) && in_r_chunk) { in_r_chunk <- FALSE; next }
+  if (grepl("^```\\{[rR]", ln)) {
+    in_r_chunk <- TRUE
+    next
+  }
+  if (grepl("^```", ln) && in_r_chunk) {
+    in_r_chunk <- FALSE
+    next
+  }
   if (in_r_chunk) r_lines <- c(r_lines, ln)
 }
 r_lines <- c(
   paste0(".chwd <- setwd(", deparse(chapter_dir), ")"),
   r_lines,
-  "setwd(.chwd)", "rm(.chwd)"
+  "setwd(.chwd)",
+  "rm(.chwd)"
 )
 tmp_r <- file.path(chapter_dir, ".analysis_tmp.R")
 writeLines(r_lines, tmp_r)
 eval(parse(file = tmp_r, encoding = "UTF-8"))
 unlink(tmp_r)
 out_dir <- file.path(chapter_dir, "outputs")
-ch2_out_dir <- out_dir  # saved so appendices can find it after later chapters overwrite out_dir
+ch2_out_dir <- out_dir # saved so appendices can find it after later chapters overwrite out_dir
 
 if (!all(file.exists(file.path(out_dir, paste0(fig_labels, ".png"))))) {
   .old_wd <- setwd(chapter_dir)
-  knitr::knit(file.path(chapter_dir, "analysis.qmd"), output = tempfile(), quiet = TRUE, envir = parent_knit_env)
+  knitr::knit(
+    file.path(chapter_dir, "analysis.qmd"),
+    output = tempfile(),
+    quiet = TRUE,
+    envir = parent_knit_env
+  )
   setwd(.old_wd)
   for (lbl in fig_labels) {
     src <- knitr::fig_chunk(lbl, "png")
-    if (file.exists(src)) file.copy(src, file.path(out_dir, paste0(lbl, ".png")), overwrite = TRUE)
+    if (file.exists(src)) {
+      file.copy(src, file.path(out_dir, paste0(lbl, ".png")), overwrite = TRUE)
+    }
   }
 }
 input_dir <- normalizePath(dirname(knitr::current_input(dir = TRUE)))
 if (input_dir != chapter_dir) {
   thesis_out <- file.path(input_dir, "outputs")
   dir.create(thesis_out, showWarnings = FALSE, recursive = TRUE)
-  file.copy(list.files(out_dir, full.names = TRUE, pattern = "\\.(png|jpg)$"), thesis_out, overwrite = TRUE)
+  file.copy(
+    list.files(out_dir, full.names = TRUE, pattern = "\\.(png|jpg)$"),
+    thesis_out,
+    overwrite = TRUE
+  )
 }
 knitr::opts_knit$set(root.dir = chapter_dir)
 ```
@@ -259,7 +292,7 @@ At the beginning of each experiment, an individual kōura was placed in the midd
 Experiments were conducted in glass tanks (320 × 170 × 170 mm), containing 5 L dechlorinated tap water and a halved terracotta pot (90 mm diameter × 90 mm depth). Catfish and eels had been held at the same density in separate identical holding tanks for a week prior to experiment. Fish exudates were collected by placing four fish (catfish or eel) in a 10 L bucket filled with water from the holding tanks for 15 minutes to concentrate the kairomones in the water. For eel and catfish treatments, 1 L from the buckets was added to each tank already holding 5 L of tap water, and for control an additional 1 L of dechlorinated tap water was added. Next, 10 Hikari Tropical carnivore pellets were added to each tank. Experimental trials showed pellets remain intact in tap water for over 24 hours. In three rounds, a total of 46 male kōura were measured and weighed. Their mean (± SD) OCL was 27.93 mm (± 4.80), with a range of 20.48 to 40.88 mm, and the mean (± SD) wet weight of 15.83 g (± 8.99), ranging from 6.00 to 42.00 g. Each kōura was then placed individually in a tank. To investigate how starvation period influenced feeding motivation, each round kōura were starved for different periods (either 0, 3 or 4 days) prior to the feeding experiment. After 0 days starvation, 14 kōura were exposed to eel water (*n* = 4), catfish water (*n* = 6) or control water (*n* = 4). After 3 days starvation, 16 kōura were exposed to eel water (*n* = 6), catfish water (*n* = 5) or control water (*n* = 5). After 4 days starvation, 16 kōura were exposed to eel water (*n* = 5), catfish water (*n* = 5) or control water (*n* = 6). After 24 hours, when each experiment was terminated, the number of pellets eaten (to the nearest quarter pellet) was counted and the feeding rate (pellets eaten per gram of wet weight (WW) of kōura) calculated.
 
 ### Data analysis
-To analyse kōura refuge use, beta-binomial generalized linear mixed-effects models (GLMMs) were fitted using the glmmTMB package in R [@Brooks2017; @RCoreTeam2025]. To address potential non-independence of repeated observations within tanks, raw observations were first aggregated into three experimental periods (before, during, and after predator introduction) per individual kōura, with the number of observations in refuge out of total observations per period used as the response variable. Treatment (catfish, eel, control) and period (before, during, after) were included as fixed effects, and tank and experimental round as random intercepts. Because light condition and experimental round were fully confounded by design (rounds 1–4 in light, rounds 5–8 in darkness), separate analyses were conducted for each light condition to allow round as a random intercept and to test whether treatment effects varied under each light condition. A beta-binomial distribution was used to account for overdispersion in the binomial proportion data. Model fit was assessed using DHARMa simulation-based residuals, including tests for overdispersion and zero-inflation [@Hartig2024]. Marginal means and pairwise contrasts between factor levels were obtained using the emmeans package [@Lenth2026], with p-values adjusted for multiple comparisons using Sidak correction. Additionally, a combined GLMM (without round as random effect) was fitted to test the overall effect of light condition across all treatments. Spearman rank correlations with Bonferroni-adjusted p-values were used to investigate potential relationships between kōura body size (OCL) and overall refuge use (all time intervals combined) in the three treatments.
+To analyse kōura refuge use, beta-binomial generalized linear mixed-effects models (GLMMs) were fitted using the glmmTMB package in R [@Brooks2017; @RCoreTeam2026]. To address potential non-independence of repeated observations within tanks, raw observations were first aggregated into three experimental periods (before, during, and after predator introduction) per individual kōura, with the number of observations in refuge out of total observations per period used as the response variable. Treatment (catfish, eel, control) and period (before, during, after) were included as fixed effects, and tank and experimental round as random intercepts. Because light condition and experimental round were fully confounded by design (rounds 1–4 in light, rounds 5–8 in darkness), separate analyses were conducted for each light condition to allow round as a random intercept and to test whether treatment effects varied under each light condition. A beta-binomial distribution was used to account for overdispersion in the binomial proportion data. Model fit was assessed using DHARMa simulation-based residuals, including tests for overdispersion and zero-inflation [@Hartig2024]. Marginal means and pairwise contrasts between factor levels were obtained using the emmeans package [@Lenth2026], with p-values adjusted for multiple comparisons using Sidak correction. Additionally, a combined GLMM (without round as random effect) was fitted to test the overall effect of light condition across all treatments. Spearman rank correlations with Bonferroni-adjusted p-values were used to investigate potential relationships between kōura body size (OCL) and overall refuge use (all time intervals combined) in the three treatments.
 
 Kōura feeding rate was analysed using a linear mixed model with pellets consumed per gram wet weight as the response variable and starvation period (0, 3, 4) as a fixed effect, with tank identity as a random intercept to account for potential tank-level clustering. Because each starvation period was conducted in a separate experimental round, starvation period and experimental round were fully confounded by design. Consequently, round was excluded as a random effect. However, starvation period was included as a fixed effect to test for differences in feeding across hunger states, acknowledging that observed effects may reflect round-specific variation rather than hunger alone. Model selection using AICc indicated that starvation period alone provided the best fit, with treatment not improving model fit (delta AICc = 14.38). Therefore, treatment effects were excluded from the main model and instead examined separately within each starvation period using stratified linear models to avoid confounding treatment comparisons with the starvation-round confounding. Model assumptions were verified using residual diagnostics (Q-Q plots and residual plots) and testing normality of residuals using the Shapiro-Wilk test. As residuals at day 0 starvation violated normality assumptions (*p* = 0.011), a non-parametric Kruskal-Wallis test was executed. Pairwise comparisons for starvation period were conducted using estimated marginal means with Sidak adjustment for multiple comparisons.
 
@@ -275,11 +308,28 @@ The proportion of time kōura spent in refuge varied across treatments, experime
 #| tbl-cap: "Pairwise contrasts for kōura refuge use in light and dark conditions. Results are shown separately for each light condition from beta-binomial GLMMs. Odds ratios and p-values are shown for treatment and period comparisons. P-values are Sidak-adjusted for multiple comparisons within each factor."
 local({
   dat <- read.csv(file.path(out_dir, "tbl-emmeans-stratified.csv"))
-  col_nms <- c("Condition", "Contrast", "Odds ratio", "SE", "df", "Null", "z value", "p value")
+  col_nms <- c(
+    "Condition",
+    "Contrast",
+    "Odds ratio",
+    "SE",
+    "df",
+    "Null",
+    "z value",
+    "p value"
+  )
   if (isTRUE(getOption("thesis.is.html"))) {
-    DT::datatable(dat, colnames = col_nms, rownames = FALSE, filter = "top",
-                  options = list(pageLength = 15, dom = 'frtip', scrollX = TRUE)) |>
-      DT::formatRound(columns = seq_along(dat)[sapply(dat, is.numeric)], digits = 3)
+    DT::datatable(
+      dat,
+      colnames = col_nms,
+      rownames = FALSE,
+      filter = "top",
+      options = list(pageLength = 15, dom = 'frtip', scrollX = TRUE)
+    ) |>
+      DT::formatRound(
+        columns = seq_along(dat)[sapply(dat, is.numeric)],
+        digits = 3
+      )
   } else if (knitr::is_latex_output()) {
     knitr::kable(dat, col.names = col_nms, digits = 3, booktabs = TRUE) |>
       kableExtra::kable_styling(

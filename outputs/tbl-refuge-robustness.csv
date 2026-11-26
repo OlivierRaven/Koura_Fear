@@ -1,0 +1,4 @@
+"question","condition","contrast","odds.ratio","SE","asymp.LCL","asymp.UCL","p.value"
+"Treatment contrasts, binomial + OLRE (robustness)","all","catfish / control",2.175,2.608,0.124,38.068,0.887
+"Treatment contrasts, binomial + OLRE (robustness)","all","eel / control",0.454,0.531,0.028,7.426,0.875
+"Treatment contrasts, binomial + OLRE (robustness)","all","catfish / eel",4.797,5.589,0.297,77.488,0.445

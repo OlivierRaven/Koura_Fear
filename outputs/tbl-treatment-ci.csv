@@ -1,0 +1,15 @@
+"model","condition","contrast","odds.ratio","SE","asymp.LCL","asymp.UCL","p.value"
+"All periods","Dark","control / catfish",0.396,0.312,0.06,2.603,0.561
+"All periods","Dark","control / eel",1.805,1.387,0.288,11.299,0.826
+"All periods","Dark","catfish / eel",4.558,3.647,0.675,30.791,0.164
+"All periods","Light","control / catfish",0.665,0.779,0.041,10.905,0.98
+"All periods","Light","control / eel",1.78,2.061,0.112,28.25,0.945
+"All periods","Light","catfish / eel",2.676,3.139,0.163,44.034,0.785
+"During + after, baseline-adjusted","Dark","control / catfish",0.212,0.159,0.035,1.277,0.113
+"During + after, baseline-adjusted","Dark","control / eel",0.933,0.628,0.187,4.654,0.999
+"During + after, baseline-adjusted","Dark","catfish / eel",4.404,3.209,0.773,25.086,0.12
+"During + after, baseline-adjusted","Light","control / catfish",1.351,1.968,0.042,43.789,0.996
+"During + after, baseline-adjusted","Light","control / eel",1.628,2.277,0.058,45.92,0.98
+"During + after, baseline-adjusted","Light","catfish / eel",1.205,1.806,0.034,43.161,0.999
+"All periods","Dark","predator / control",1.134,NA,0.276,4.659,0.862
+"All periods","Light","predator / control",0.914,NA,0.124,6.751,0.93

@@ -18,48 +18,81 @@ execute:
 #| label: setup
 #| include: false
 
-packages <- c("ggpattern","multcomp","DT","glmmTMB","AICcmodavg","DHARMa","emmeans","lme4","lmerTest","multcompView","patchwork","tidyverse","readxl")
+packages <- c(
+  "ggpattern",
+  "multcomp",
+  "DT",
+  "glmmTMB",
+  "AICcmodavg",
+  "DHARMa",
+  "emmeans",
+  "lme4",
+  "lmerTest",
+  "multcompView",
+  "patchwork",
+  "tidyverse",
+  "readxl"
+)
 
 # Load packages if not already installed
 quiet_load <- function(pkg) {
   if (!requireNamespace(pkg, quietly = TRUE)) {
-    suppressWarnings(suppressMessages(install.packages(pkg, dependencies = TRUE)))}
-  suppressPackageStartupMessages(require(pkg, character.only = TRUE, quietly = TRUE))
-  invisible(TRUE)}
+    suppressWarnings(suppressMessages(install.packages(
+      pkg,
+      dependencies = TRUE
+    )))
+  }
+  suppressPackageStartupMessages(require(
+    pkg,
+    character.only = TRUE,
+    quietly = TRUE
+  ))
+  invisible(TRUE)
+}
 
 options(repos = c(CRAN = "https://cloud.r-project.org"))
 invisible(lapply(packages, quiet_load))
 
 exc_file_dir <- "data/raw/NCE_data.xlsx"
 der_data_dir <- "data/derived"
-out_dir      <- "outputs"
+out_dir <- "outputs"
 
 # Read sheets from raw xlsx
 df_NCE_raw <- readxl::read_excel(exc_file_dir, sheet = "NCE_exp")
 df_Feeding_raw <- readxl::read_excel(exc_file_dir, sheet = "Feeding")
 
 # Save as csv to derived/
-write.csv(df_NCE_raw,     file.path(der_data_dir, "NCE_exp.csv"),  row.names = FALSE)
-write.csv(df_Feeding_raw, file.path(der_data_dir, "Feeding.csv"),  row.names = FALSE)
+write.csv(df_NCE_raw, file.path(der_data_dir, "NCE_exp.csv"), row.names = FALSE)
+write.csv(
+  df_Feeding_raw,
+  file.path(der_data_dir, "Feeding.csv"),
+  row.names = FALSE
+)
 
-df_NCE_raw     <- read.csv(file.path(der_data_dir, "NCE_exp.csv"))
+df_NCE_raw <- read.csv(file.path(der_data_dir, "NCE_exp.csv"))
 df_Feeding_raw <- read.csv(file.path(der_data_dir, "Feeding.csv"))
 
 # Set base for plots
 base_theme_bw <- theme_classic() +
-  theme(text     = element_text(family = "sans", size = 11),
-    axis.title   = element_text(face = "plain"),
-    axis.text    = element_text(face = "plain"),
-    plot.title   = element_text(face = "plain"),
-    strip.text   = element_text(face = "plain"),
-    panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.3))
+  theme(
+    text = element_text(family = "sans", size = 11),
+    axis.title = element_text(face = "plain"),
+    axis.text = element_text(face = "plain"),
+    plot.title = element_text(face = "plain"),
+    strip.text = element_text(face = "plain"),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.3)
+  )
 theme_set(base_theme_bw)
 
 # Format of p values in text, including the correct comparison operator and
 # the italic "p" label. Set label = FALSE for values chained after a leading
 # "*p*" (e.g. "*p* < 0.001, 0.011, 0.004, respectively").
 format_pval <- function(p, label = TRUE) {
-  out <- if (p < 0.001) "< 0.001" else paste0("= ", format(round(p, 3), nsmall = 3))
+  out <- if (p < 0.001) {
+    "< 0.001"
+  } else {
+    paste0("= ", format(round(p, 3), nsmall = 3))
+  }
   if (label) paste0("*p* ", out) else out
 }
 
@@ -68,7 +101,7 @@ get_treat_contrast <- function(condition, contrast, label = TRUE) {
   row <- emmeans_stratified %>%
     filter(condition == !!condition, contrast == !!contrast)
 
-  if(nrow(row) == 0) {
+  if (nrow(row) == 0) {
     return("Contrast not found")
   }
 
@@ -84,10 +117,10 @@ get_period_contrast <- function(condition, contrast, label = TRUE) {
 
 # Get OCL correlation
 get_ocl_corr <- function(treatment) {
-  if(treatment == "catfish") {
+  if (treatment == "catfish") {
     rs <- round(spearman_catfish$estimate, 2)
     p <- format_pval(spearman_catfish$p.value)
-  } else if(treatment == "eel") {
+  } else if (treatment == "eel") {
     rs <- round(spearman_eel$estimate, 2)
     p <- format_pval(spearman_eel$p.value)
   } else {
@@ -99,9 +132,11 @@ get_ocl_corr <- function(treatment) {
 
 # Get light overall effect
 get_light_effect <- function() {
-  format_pval(summary(m_light_effect)$coefficients$cond["lightdark", "Pr(>|z|)"])
+  format_pval(summary(m_light_effect)$coefficients$cond[
+    "lightdark",
+    "Pr(>|z|)"
+  ])
 }
-
 ```
 
 # Refuge experiment
@@ -117,16 +152,22 @@ df_NCE_raw <- df_NCE_raw %>%
 koura_long <- df_NCE_raw %>%
   pivot_longer(
     cols = matches("^(location|behaviour)_"),
-    names_to   = c(".value","time"),
-    names_pattern = "(location|behaviour)_T?(\\d+)" ) %>%
+    names_to = c(".value", "time"),
+    names_pattern = "(location|behaviour)_T?(\\d+)"
+  ) %>%
   mutate(time = as.numeric(time))
 
+# Periods: the 240 min observation is the last one with fish present;
+# fish were removed after it
 koura_long <- koura_long %>%
-  mutate(period = case_when(
-    time < 60 ~ "before",
-    time >= 60 & time < 240 ~ "during",
-    time >= 240 ~ "after",
-    TRUE ~ NA_character_))%>%
+  mutate(
+    period = case_when(
+      time < 60 ~ "before",
+      time >= 60 & time <= 240 ~ "during",
+      time > 240 ~ "after",
+      TRUE ~ NA_character_
+    )
+  ) %>%
   mutate(period = factor(period, levels = c("before", "during", "after")))
 
 #Group all refuge used
@@ -135,123 +176,122 @@ koura_long_ref <- koura_long %>%
     location = case_when(
       location %in% c("floor", "wall", "barrier") ~ "open",
       location %in% c("ref_back", "ref_open", "ref_next") ~ "refuge",
-      TRUE ~ NA_character_))
-
-koura_long_ref <- koura_long_ref %>%
-  mutate(period = case_when(
-    time < 60 ~ "before",
-    time >= 60 & time < 240 ~ "during",
-    time >= 240 ~ "after",
-    TRUE ~ NA_character_))%>%
-  mutate(period = factor(period, levels = c("before", "during", "after")))
-
+      TRUE ~ NA_character_
+    )
+  )
 ```
 
-## Refuge table
+## Refuge proportion table
 ```{r}
 #| label: tbl-refuge-prop
 #| include: true
-#| tbl-cap: "Proportion of kōura observations recorded in refuge across experimental treatments (catfish, eel, control), light conditions (light, dark), and periods (before, during, and after predator exposure). Combined rows summarise across all levels of a given factor. Values represent the proportion of total observations where kōura were located in the refuge."
+#| tbl-cap: "Refuge use by kōura in each treatment, light condition and period (before, during and after predator exposure). For each kōura, refuge use is the proportion of observations in which it was in the refuge; values are the mean and standard deviation of this proportion across kōura."
 
-prop_refuge_light_treat <- koura_long_ref %>%
-  dplyr::group_by(light, treatment, period) %>%
-  dplyr::summarise(
-    n_total  = dplyr::n(),
-    n_refuge = sum(location == "refuge", na.rm = TRUE),
-    prop_refuge = n_refuge / n_total,.groups = "drop") %>%
-  mutate(treatment = factor(treatment, levels = c("catfish","eel","control")),
-         light     = factor(light,     levels = c("light", "dark"))) %>%
+# Proportion of observations in refuge for each kōura and period
+koura_prop <- koura_long_ref %>%
+  mutate(
+    treatment = factor(treatment, levels = c("catfish", "eel", "control")),
+    light = factor(light, levels = c("light", "dark"))
+  ) %>%
+  group_by(light, treatment, exp_id, period) %>%
+  summarise(
+    n_obs = n(),
+    p_koura = mean(location == "refuge"),
+    .groups = "drop"
+  )
+
+# Summary across kōura (n_obs is NA if kōura in a cell differ in observation count)
+refuge_table <- koura_prop %>%
+  group_by(light, treatment, period) %>%
+  summarise(
+    n_koura = n(),
+    n_obs = if (n_distinct(n_obs) == 1) first(n_obs) else NA_integer_,
+    prop_refuge = mean(p_koura),
+    sd_refuge = sd(p_koura),
+    .groups = "drop"
+  ) %>%
   arrange(light, treatment, period)
 
-prop_refuge_treat <- koura_long_ref %>%
-  dplyr::group_by(treatment, period) %>%
-  dplyr::summarise(light = "combined",
-    n_total  = dplyr::n(),
-    n_refuge = sum(location == "refuge", na.rm = TRUE),
-    prop_refuge = n_refuge / n_total,.groups = "drop")
-
-prop_refuge_light <- koura_long_ref %>%
-  dplyr::group_by(light, period) %>%
-  dplyr::summarise(treatment = "combined",
-    n_total  = dplyr::n(),
-    n_refuge = sum(location == "refuge", na.rm = TRUE),
-    prop_refuge = n_refuge / n_total,.groups = "drop")%>%
-  mutate(light     = factor(light,     levels = c("light", "dark"))) %>%
-  arrange(light, treatment, period)
-
-prop_refuge_per <- koura_long_ref %>%
-  dplyr::group_by(period) %>%
-  dplyr::summarise(treatment = "combined",
-    light = "combined",
-    n_total  = dplyr::n(),
-    n_refuge = sum(location == "refuge", na.rm = TRUE),
-    prop_refuge = n_refuge / n_total,.groups = "drop")
-
-prop_refuge_comb <- koura_long_ref %>%
-  dplyr::summarise(period = "combined",
-    treatment = "combined",
-    light = "combined",
-    n_total  = dplyr::n(),
-    n_refuge = sum(location == "refuge", na.rm = TRUE),
-    prop_refuge = n_refuge / n_total,.groups = "drop")
-
-refuge_table <- dplyr::bind_rows(prop_refuge_light_treat, prop_refuge_treat,prop_refuge_light, prop_refuge_per, prop_refuge_comb) %>%
-  mutate_if(is.numeric, round, digits = 2)
-
+# Inline helpers for the Results text (rounded only at the end)
 get_prop <- function(l, t, p) {
   refuge_table %>%
     filter(light == l, treatment == t, period == p) %>%
     pull(prop_refuge) %>%
-    `*`(100) %>%  # Convert to percentage
-    round(1)      # Round to 1 decimal place
+    `*`(100) %>%
+    round(1)
 }
 
-write.csv(refuge_table, file = file.path(out_dir, "tbl-refuge-prop.csv"), row.names = FALSE)
-
-datatable(
-  refuge_table,
-  filter = "top",
-  options = list(
-    pageLength = 37,
-    dom = 'Bfrtip',
-    buttons = c('csv', 'excel'),
-    columnDefs = list(list(className = 'dt-center', targets = "_all"))
-  ),
-  extensions = 'Buttons',
-  rownames = FALSE,
-  colnames = c("Light", "Treatment", "Period", "N total", "N refuge", "Proportion in refuge")
-) |>
-  formatRound(columns = "prop_refuge", digits = 2) |>
-  formatStyle(
-    "prop_refuge",
-    background = styleColorBar(range(refuge_table$prop_refuge), "lightblue"),
-    backgroundSize = "100% 90%",
-    backgroundRepeat = "no-repeat",
-    backgroundPosition = "center"
+baseline_cv <- koura_prop %>%
+  filter(period == "before") %>%
+  group_by(light) %>%
+  summarise(
+    n_koura = n(),
+    cv = 100 * sd(p_koura) / mean(p_koura),
+    .groups = "drop"
   )
 
-```
+get_cv <- function(l) {
+  baseline_cv %>%
+    filter(light == l) %>%
+    pull(cv) %>%
+    round(1)
+}
 
-```{r}
-#| label: tbl-refuge-prop-static
-#| echo: false
-#| tbl-cap: "Proportion of kōura observations recorded in refuge across experimental treatments (catfish, eel, control), light conditions (light, dark), and periods (before, during, and after predator exposure). Combined rows summarise across all levels of a given factor. Values represent the proportion of total observations where kōura were located in the refuge."
-
-knitr::kable(
-  refuge_table,
-  digits = 2,
-  col.names = c("Light", "Treatment", "Period", "N total", "N refuge", "Proportion in refuge")
+write.csv(
+  refuge_table %>% mutate(across(where(is.numeric), \(x) round(x, 3))),
+  file = file.path(out_dir, "tbl-refuge-prop.csv"),
+  row.names = FALSE
 )
 
+# Display table (numeric columns so the HTML colour bar works)
+refuge_display <- refuge_table %>%
+  transmute(
+    Light = str_to_title(as.character(light)),
+    Treatment = str_to_title(as.character(treatment)),
+    Period = str_to_title(as.character(period)),
+    `Kōura` = n_koura,
+    `Observations per kōura` = n_obs,
+    `Mean proportion in refuge` = prop_refuge,
+    SD = sd_refuge
+  )
+
+# Interactive table for HTML, static table for PDF and Word
+if (knitr::is_html_output()) {
+  datatable(
+    refuge_display,
+    filter = "top",
+    options = list(
+      pageLength = nrow(refuge_display),
+      dom = "Bfrtip",
+      buttons = c("csv", "excel"),
+      columnDefs = list(list(className = "dt-center", targets = "_all"))
+    ),
+    extensions = "Buttons",
+    rownames = FALSE
+  ) |>
+    formatRound(columns = c("Mean proportion in refuge", "SD"), digits = 2) |>
+    formatStyle(
+      "Mean proportion in refuge",
+      background = styleColorBar(
+        range(refuge_display$`Mean proportion in refuge`),
+        "lightblue"
+      ),
+      backgroundSize = "100% 90%",
+      backgroundRepeat = "no-repeat",
+      backgroundPosition = "center"
+    )
+} else {
+  knitr::kable(refuge_display, digits = 2, align = "lllrrrr")
+}
 ```
 
-## Refuge plot
+## Refuge proportion plot
 ```{r}
 #| label: fig-refuge-plot
 #| include: true
 #| fig-width: 8
 #| fig-height: 5
-#| fig-cap: "Kōura refuge use over the course of the experiment, showing the proportion of time spent in refuge across three periods (before, during, and after predator exposure) for each treatment (catfish: dark grey solid line; eel: medium grey dashed line; control: light grey dot-dash line) under light (top) and dark (bottom) conditions. Black dashed vertical lines indicate the start and end of predator exposure and grey vertical lines show individual observation times."
+#| fig-cap: "Proportion of kōura in refuge at each observation time across the three periods (before, during and after predator exposure) for each treatment (catfish: dark grey solid line; eel: medium grey dashed line; control: light grey dot-dash line) under light (top) and dark (bottom) conditions. Black dashed vertical lines mark when fish were added (60 min) and removed (after the 240 min observation); grey vertical lines show observation times. Descriptive only; observations were unevenly spaced."
 
 # calculate the proportions of location for each treatment for each time step
 prop_location_time <- koura_long_ref %>%
@@ -260,30 +300,81 @@ prop_location_time <- koura_long_ref %>%
   group_by(treatment, time, light) %>%
   mutate(prop = n / sum(n)) %>%
   ungroup() %>%
-  mutate(treatment = factor(treatment, levels = c("catfish","eel","control")),
-         location  = factor(location,  levels = c("refuge","open")),
-         light     = factor(light,     levels = c("light", "dark")))
+  mutate(
+    treatment = factor(treatment, levels = c("catfish", "eel", "control")),
+    location = factor(location, levels = c("refuge", "open")),
+    light = factor(light, levels = c("light", "dark"))
+  )
 
 refuge_plot <- prop_location_time %>%
   dplyr::filter(location == "refuge") %>%
-  ggplot2::ggplot(aes(time, prop, colour = treatment, group = treatment, linetype = treatment)) +
+  ggplot2::ggplot(aes(
+    time,
+    prop,
+    colour = treatment,
+    group = treatment,
+    linetype = treatment
+  )) +
   geom_line(linewidth = 1) +
   geom_vline(xintercept = c(60, 240), linetype = "dashed") +
-  geom_vline(xintercept = c(0, 5, 10, 20, 30, 45, 60, 61, 65, 70, 80, 90, 120, 150, 210, 240, 245, 260, 275, 290, 300), alpha = .15) +
-  annotate("text", x = 30,  y = 1, label = "Before", size = 3) +
+  geom_vline(
+    xintercept = c(
+      0,
+      5,
+      10,
+      20,
+      30,
+      45,
+      60,
+      61,
+      65,
+      70,
+      80,
+      90,
+      120,
+      150,
+      210,
+      240,
+      245,
+      260,
+      275,
+      290,
+      300
+    ),
+    alpha = .15
+  ) +
+  annotate("text", x = 30, y = 1, label = "Before", size = 3) +
   annotate("text", x = 150, y = 1, label = "During", size = 3) +
-  annotate("text", x = 270, y = 1, label = "After",  size = 3) +
-  scale_colour_manual(values = c("catfish" = "grey20",  "eel"  = "grey40",  "control" = "grey60"),
-                      labels = c("catfish" = "Catfish", "eel" = "Eel", "control" = "Control")) +
-  scale_linetype_manual(values = c("solid", "dashed", "dotdash"),
-                        labels = c("catfish" = "Catfish", "eel" = "Eel", "control" = "Control")) +
-  facet_grid(light ~ ., scales = "free_x", labeller = as_labeller(str_to_title)) +
-  labs(x = "Time (minutes)", y = "Proportion of refuge use", colour = "Treatment", linetype = "Treatment")
+  annotate("text", x = 270, y = 1, label = "After", size = 3) +
+  scale_colour_manual(
+    values = c("catfish" = "grey20", "eel" = "grey40", "control" = "grey60"),
+    labels = c("catfish" = "Catfish", "eel" = "Eel", "control" = "Control")
+  ) +
+  scale_linetype_manual(
+    values = c("solid", "dashed", "dotdash"),
+    labels = c("catfish" = "Catfish", "eel" = "Eel", "control" = "Control")
+  ) +
+  facet_grid(
+    light ~ .,
+    scales = "free_x",
+    labeller = as_labeller(str_to_title)
+  ) +
+  labs(
+    x = "Time (minutes)",
+    y = "Proportion of kōura in refuge",
+    colour = "Treatment",
+    linetype = "Treatment"
+  )
 
-ggsave(file.path(out_dir, "fig-refuge-plot.png"), refuge_plot, width = 8, height = 5, dpi = 300)
+ggsave(
+  file.path(out_dir, "fig-refuge-plot.png"),
+  refuge_plot,
+  width = 8,
+  height = 5,
+  dpi = 300
+)
 
 refuge_plot
-
 ```
 
 ## Refuge stats
@@ -291,216 +382,590 @@ refuge_plot
 #| label: refuge-stats
 #| include: false
 
+# Revised refuge analysis (response to reviews, BINV-D-26-00456)
+# Removed and why:
+#   m_light, m_dark: separate light/dark models, no run-level random effect
+#   m_light_effect, m_light_effect2: light tested without round random effect
+#   m_animal_effect, m_temporal_dynamics: exploratory, light not in model
+#   m_light_re, m_dark_re, m_light_base, m_dark_base: separate light/dark models
+#   pooled_contrast(): separate model forcing catfish = eel; now a contrast in m_main
+#   Spearman OCL correlations: replaced by size_z covariate in m_main
+# Added:
+#   m_bin: robustness check (binomial + observation-level random effect), supplement only
+
+# 1. Data preparation ----------------------------------------------
+
 koura_stat <- koura_long_ref %>%
-  select(treatment, exp_id, round, tank, time, period, light, location, koura_id, size_mm1, weight_g1) %>%
+  select(
+    treatment,
+    exp_id,
+    round,
+    tank,
+    time,
+    period,
+    light,
+    location,
+    koura_id,
+    size_mm1,
+    weight_g1
+  ) %>%
   mutate(
     location = factor(location, levels = c("refuge", "open")),
-    period   = factor(period,   levels = c("before", "during", "after")),
-    tank     = factor(tank))
+    period = factor(period, levels = c("before", "during", "after")),
+    tank = factor(tank)
+  )
 
 round_summary <- koura_stat %>%
-  group_by(treatment, exp_id, round, tank, light, period, koura_id, size_mm1, weight_g1) %>%
-  summarise(n_total  = n(),n_refuge = sum(location == "refuge"), .groups  = "drop") %>%
-  mutate(treatment = relevel(factor(treatment), ref = "control"),
-    light = relevel(factor(light), ref = "light"),   
-    period = relevel(factor(period), ref = "before"))
+  group_by(
+    treatment,
+    exp_id,
+    round,
+    tank,
+    light,
+    period,
+    koura_id,
+    size_mm1,
+    weight_g1
+  ) %>%
+  summarise(
+    n_total = n(),
+    n_refuge = sum(location == "refuge"),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    treatment = relevel(factor(treatment), ref = "control"),
+    light = relevel(factor(light), ref = "light"),
+    period = relevel(factor(period), ref = "before")
+  )
 
-# Light condition only (rounds 1-4)
-light_data <- round_summary %>% filter(light == "light")
-m_light <- glmmTMB(cbind(n_refuge, n_total - n_refuge) ~ treatment + period + (1|tank) + (1|round), 
-                    data = light_data, family = betabinomial)
+# 2. Data checks (descriptive only, no tests) -----------------------------------
 
-# Dark condition only (rounds 5-8)
-dark_data <- round_summary %>% filter(light == "dark")
-m_dark <- glmmTMB(cbind(n_refuge, n_total - n_refuge) ~ treatment + period + (1|tank) + (1|round), 
-                   data = dark_data, family = betabinomial)
+# Observations per aggregated period (unequal numbers per period)
+obs_per_period <- round_summary %>%
+  count(period, n_total, name = "n_runs")
 
-summary(m_light)
-summary(m_dark)
+# Runs per treatment x light cell
+runs_per_cell <- round_summary %>%
+  distinct(exp_id, treatment, light) %>%
+  count(light, treatment, name = "n_runs")
 
-# Model diagnostics 
-sim_light <- simulateResiduals(m_light)
-plot(sim_light)
-testDispersion(sim_light)
-testZeroInflation(sim_light)
+# koura_id appearing in more than one run (tracked reuse only)
+koura_reuse <- round_summary %>%
+  distinct(exp_id, koura_id) %>%
+  count(koura_id, name = "n_runs") %>%
+  filter(n_runs > 1)
 
-# Model diagnostics 
-sim_dark <- simulateResiduals(m_dark)
-plot(sim_dark)
-testDispersion(sim_dark)
-testZeroInflation(sim_dark)
+# Baseline ('before') refuge use by treatment and light
+baseline_check <- round_summary %>%
+  filter(period == "before") %>%
+  mutate(p_refuge = n_refuge / n_total) %>%
+  group_by(light, treatment) %>%
+  summarise(
+    n_runs = n(),
+    mean_p = mean(p_refuge),
+    sd_p = sd(p_refuge),
+    .groups = "drop"
+  )
 
-## Fit light model WITHOUT round RE to put light in there
-m_light_effect <- glmmTMB(cbind(n_refuge, n_total - n_refuge) ~ treatment + light + period + (1|tank), data = round_summary, family = betabinomial)
+# Control refuge use by round (drift with time in the experiment or animal experience)
+control_by_round <- round_summary %>%
+  filter(treatment == "control") %>%
+  mutate(p_refuge = n_refuge / n_total) %>%
+  group_by(round, light, period) %>%
+  summarise(n_runs = n(), mean_p = mean(p_refuge), .groups = "drop")
 
-summary(m_light_effect)
+obs_per_period
+runs_per_cell
+koura_reuse
+baseline_check
+control_by_round
 
-m_light_effect2 <- glmmTMB(cbind(n_refuge, n_total - n_refuge) ~ treatment * light + period + (1|tank), data = round_summary, family = betabinomial)
+# 3. Primary model ------------------------------------------------------------
+# During + after only; each run's 'before' refuge use is a covariate.
+# exp_id links the two rows per koura run.
+# Round is a random effect alongside light; light is a between-round factor.
+# treatment:light and treatment:period are kept in by design, not selected.
 
-summary(m_light_effect2)
+baseline <- round_summary %>%
+  filter(period == "before") %>%
+  transmute(exp_id, before_logit = qlogis((n_refuge + 0.5) / (n_total + 1)))
 
+post <- round_summary %>%
+  filter(period != "before") %>%
+  left_join(baseline, by = "exp_id") %>%
+  mutate(
+    period = droplevels(period),
+    before_z = as.numeric(scale(before_logit)),
+    size_z = as.numeric(scale(size_mm1))
+  )
+
+m_main <- glmmTMB(
+  cbind(n_refuge, n_total - n_refuge) ~ treatment *
+    light +
+    treatment * period +
+    before_z +
+    size_z +
+    (1 | tank) +
+    (1 | round) +
+    (1 | exp_id),
+  data = post,
+  family = betabinomial
+)
+
+summary(m_main)
+diagnose(m_main)
+VarCorr(m_main)
+
+
+# 4. Diagnostics -----------------------------------------------------------------
+
+sim_main <- simulateResiduals(m_main)
+plot(sim_main)
+testDispersion(sim_main)
+testZeroInflation(sim_main)
+plotResiduals(sim_main, form = post$treatment)
+plotResiduals(sim_main, form = post$light)
+plotResiduals(sim_main, form = post$before_z)
+
+
+# 5. Interaction tests (likelihood-ratio) -----------------------------------------
+
+# Interactions were tested with likelihood-ratio tests comparing the full model with a model omitting that term.
+# Computed from the maximised log-likelihoods.
+# A reduced model can have a non-positive-definite Hessian when a variance sits at zero (here tank and round in m_no_tl).
+# That affects standard errors, not the maximised likelihood, but logLik() and anova() then return NA. The optimiser must still have converged.
+
+m_no_tl <- update(m_main, . ~ . - treatment:light)
+m_no_tp <- update(m_main, . ~ . - treatment:period)
+
+ll <- function(m) -m$fit$objective
+
+# Optimiser convergence (0 = converged) and check that ll() matches logLik()
+c(
+  m_main = m_main$fit$convergence,
+  m_no_tl = m_no_tl$fit$convergence,
+  m_no_tp = m_no_tp$fit$convergence
+)
+ll(m_main)
+logLik(m_main)
+
+# Each interaction removes 2 parameters (catfish and eel terms)
+lrt_row <- function(full, reduced, term, df = 2) {
+  chisq <- 2 * (ll(full) - ll(reduced))
+  data.frame(
+    term = term,
+    chisq = chisq,
+    df = df,
+    p.value = pchisq(chisq, df, lower.tail = FALSE)
+  )
+}
+
+tbl_lrt <- bind_rows(
+  lrt_row(m_main, m_no_tl, "treatment:light"),
+  lrt_row(m_main, m_no_tp, "treatment:period")
+) %>%
+  mutate(across(where(is.numeric), \(x) round(x, 3)))
+
+tbl_lrt
+
+# 6. Treatment contrasts (odds ratios, 95% CI) ------------------------------------
+
+# Level order: control, catfish, eel.
+# Sidak applied to the three pairwise contrasts within each set; the pooled contrast is a single planned contrast.
+# Treatment:light and treatment:period were not supported (section 5), so the headline contrasts are averaged over light and period; the by-light and by-period contrasts are descriptive only.
+
+ct_list <- list(
+  "catfish / control" = c(-1, 1, 0),
+  "eel / control" = c(-1, 0, 1),
+  "catfish / eel" = c(0, 1, -1)
+)
+ct_pooled_list <- list("predator / control" = c(-1, 0.5, 0.5))
+
+# Headline: averaged over light and period
+emm_t <- emmeans(m_main, ~treatment, type = "response")
+ct_overall_pairs <- summary(
+  contrast(emm_t, ct_list, adjust = "sidak"),
+  infer = TRUE
+)
+ct_overall_pooled <- summary(contrast(emm_t, ct_pooled_list), infer = TRUE)
+
+# Descriptive only: by light condition, averaged over during and after
+emm_tl <- emmeans(m_main, ~ treatment | light, type = "response")
+ct_light_pairs <- summary(
+  contrast(emm_tl, ct_list, adjust = "sidak"),
+  infer = TRUE
+)
+ct_light_pooled <- summary(contrast(emm_tl, ct_pooled_list), infer = TRUE)
+
+# Descriptive only: by period, averaged over light condition
+emm_tp <- emmeans(m_main, ~ treatment | period, type = "response")
+ct_period_pairs <- summary(
+  contrast(emm_tp, ct_list, adjust = "sidak"),
+  infer = TRUE
+)
+ct_period_pooled <- summary(contrast(emm_tp, ct_pooled_list), infer = TRUE)
+
+# Light main effect (light rounds vs dark rounds)
+emm_l <- emmeans(m_main, ~light, type = "response")
+ct_light_main <- summary(pairs(emm_l), infer = TRUE)
+
+# Model-based proportions in refuge (for figures)
+pred_tl <- summary(emm_tl, infer = TRUE)
+pred_tl
+
+# 7. Robustness: binomial + observation-level random effect (supplement) ----------
+# Checks whether the mild KS deviation in m_main affects the conclusions.
+
+post$obs <- factor(seq_len(nrow(post)))
+
+m_bin <- glmmTMB(
+  cbind(n_refuge, n_total - n_refuge) ~ treatment *
+    light +
+    treatment * period +
+    before_z +
+    size_z +
+    #(1 | tank) +
+    #(1 | round) +
+    (1 | exp_id) +
+    (1 | obs),
+  data = post,
+  family = binomial
+)
+
+diagnose(m_bin)
+AIC(m_main, m_bin)
+
+sim_bin <- simulateResiduals(m_bin)
+plot(sim_bin)
+
+ct_bin <- summary(
+  contrast(
+    emmeans(m_bin, ~treatment, type = "response"),
+    ct_list,
+    adjust = "sidak"
+  ),
+  infer = TRUE
+)
 ```
 
-## Fixed effects - Light and Dark
+## Refuge tables
 ```{r}
-#| label: tbl-fixed-effects-stratified
+#| label: refuge-tables-prep
+#| include: false
+
+# Helpers
+
+tidy_ct <- function(x, question, by_var = NULL) {
+  d <- as.data.frame(x)
+  d$condition <- if (is.null(by_var)) "all" else as.character(d[[by_var]])
+  d %>%
+    mutate(question = question, contrast = as.character(contrast)) %>%
+    select(
+      question,
+      condition,
+      contrast,
+      odds.ratio,
+      SE,
+      asymp.LCL,
+      asymp.UCL,
+      p.value
+    )
+}
+
+fmt_or <- function(x) sprintf("%.2f", x)
+fmt_ci <- function(lo, hi) sprintf("%.2f to %.2f", lo, hi)
+fmt_p <- function(p) ifelse(p < 0.001, "< 0.001", sprintf("%.3f", p))
+
+# All contrasts, unrounded (used for the formatted tables) -----------------------
+
+tbl_refuge_raw <- bind_rows(
+  tidy_ct(ct_overall_pairs, "Treatment contrasts (headline)"),
+  tidy_ct(ct_overall_pooled, "Predator vs control (headline)"),
+  tidy_ct(ct_light_main, "Light vs dark rounds"),
+  tidy_ct(
+    ct_light_pairs,
+    "Treatment contrasts by light (descriptive)",
+    "light"
+  ),
+  tidy_ct(
+    ct_light_pooled,
+    "Predator vs control by light (descriptive)",
+    "light"
+  ),
+  tidy_ct(
+    ct_period_pairs,
+    "Treatment contrasts by period (descriptive)",
+    "period"
+  ),
+  tidy_ct(
+    ct_period_pooled,
+    "Predator vs control by period (descriptive)",
+    "period"
+  )
+)
+
+# Same table rounded to 3 decimals (as before)
+tbl_refuge <- tbl_refuge_raw %>%
+  mutate(across(where(is.numeric), \(x) round(x, 3)))
+
+tbl_refuge
+
+# CSV exports ----------------------------------------------------------------------
+
+write.csv(
+  tbl_refuge,
+  file.path(out_dir, "tbl-refuge-contrasts.csv"),
+  row.names = FALSE
+)
+
+write.csv(
+  tbl_lrt,
+  file.path(out_dir, "tbl-refuge-lrt.csv"),
+  row.names = FALSE
+)
+
+write.csv(
+  as.data.frame(pred_tl),
+  file.path(out_dir, "tbl-refuge-predicted.csv"),
+  row.names = FALSE
+)
+
+tbl_robust <- tidy_ct(
+  ct_bin,
+  "Treatment contrasts, binomial + OLRE (robustness)"
+) %>%
+  mutate(across(where(is.numeric), \(x) round(x, 3)))
+
+write.csv(
+  tbl_robust,
+  file.path(out_dir, "tbl-refuge-robustness.csv"),
+  row.names = FALSE
+)
+```
+
+### Main contrasts
+```{r}
+#| label: tbl-refuge-main
 #| include: true
-#| tbl-cap: "Fixed effects of beta-binomial GLMMs for kōura refuge use in light and dark conditions."
+#| tbl-cap: "Odds ratios for kōura refuge use from the baseline-adjusted beta-binomial GLMM (during and after periods). Treatment contrasts are averaged over light condition and period; the light contrast is averaged over treatment and period. Odds ratios above 1 indicate higher odds of being in the refuge for the first group named. Confidence intervals and p-values for the three pairwise treatment contrasts are Šidák-adjusted; the pooled predator contrast is a single planned contrast. Light condition was confounded with experimental round."
 
-# Light condition
-fixed_light <- as.data.frame(summary(m_light)$coefficients$cond) %>%
-  rownames_to_column("term") %>%
-  mutate(condition = "Light", across(where(is.numeric), round, 3))
-
-# Dark condition
-fixed_dark <- as.data.frame(summary(m_dark)$coefficients$cond) %>%
-  rownames_to_column("term") %>%
-  mutate(condition = "Dark", across(where(is.numeric), round, 3))
-
-# Combine
-fixed_bb_stratified <- bind_rows(fixed_light, fixed_dark) %>%
-  select(condition, everything())
-
-write.csv(fixed_bb_stratified, file.path(out_dir, "tbl-fixed-effects-stratified.csv"), row.names = FALSE)
-
-knitr::kable(fixed_bb_stratified, col.names = c("Condition", "Term", "Estimate", "Std. Error", "z value", "p value"))
+tbl_refuge_raw %>%
+  filter(condition == "all") %>%
+  transmute(
+    Contrast = if_else(
+      contrast == "light / dark",
+      "light / dark rounds",
+      contrast
+    ),
+    `Odds ratio` = fmt_or(odds.ratio),
+    `95% CI` = fmt_ci(asymp.LCL, asymp.UCL),
+    p = fmt_p(p.value)
+  ) %>%
+  knitr::kable(align = "lrrr")
 ```
 
-## Emmeans - Light and Dark
+### Interaction tests
 ```{r}
-#| label: tbl-emmeans-stratified
+#| label: tbl-refuge-lrt
 #| include: true
-#| tbl-cap: "Pairwise contrasts for kōura refuge use in light and dark conditions. Results are shown separately for each light condition from beta-binomial GLMMs. Odds ratios and p-values are shown for treatment and period comparisons. P-values are Sidak-adjusted for multiple comparisons within each factor."
+#| tbl-cap: "Likelihood-ratio tests of the treatment interactions, comparing the full model with a model omitting each term."
 
-# Light
-emm_treat_light <- pairs(emmeans(m_light, ~ treatment, type = "response"), adjust = "tukey") %>%
-  as.data.frame() %>% mutate(condition = "Light")
-
-emm_period_light <- pairs(emmeans(m_light, ~ period, type = "response"), adjust = "tukey") %>%
-  as.data.frame() %>% mutate(condition = "Light")
-
-# Dark
-emm_treat_dark <- pairs(emmeans(m_dark, ~ treatment, type = "response"), adjust = "tukey") %>%
-  as.data.frame() %>% mutate(condition = "Dark")
-
-emm_period_dark <- pairs(emmeans(m_dark, ~ period, type = "response"), adjust = "tukey") %>%
-  as.data.frame() %>% mutate(condition = "Dark")
-
-# Combine
-emmeans_stratified <- bind_rows(emm_treat_light, emm_period_light, emm_treat_dark, emm_period_dark) %>%
-  select(condition, everything()) %>%
-  mutate(across(where(is.numeric), round, 3))
-
-write.csv(emmeans_stratified, file.path(out_dir, "tbl-emmeans-stratified.csv"), row.names = FALSE)
-
-knitr::kable(emmeans_stratified, col.names = c("Condition", "Contrast", "Odds ratio", "SE", "df", "Null", "z value", "p value"))
+tbl_lrt %>%
+  transmute(
+    Term = recode(
+      term,
+      "treatment:light" = "Treatment × light",
+      "treatment:period" = "Treatment × period"
+    ),
+    `χ²` = sprintf("%.2f", chisq),
+    df = df,
+    p = fmt_p(p.value)
+  ) %>%
+  knitr::kable(align = "lrrr")
 ```
 
-## Emmeans plots - Light and Dark
+### Descriptive contrasts
 ```{r}
-#| label: fig-emmeans-stratified
+#| label: tbl-refuge-descriptive
+#| include: true
+#| tbl-cap: "Descriptive treatment contrasts for kōura refuge use by light condition (averaged over period) and by period (averaged over light condition), from the same model. Neither interaction was supported (@tbl-refuge-lrt), so these contrasts are shown for completeness only. Šidák adjustment was applied within each set of three pairwise contrasts; the pooled predator contrast is unadjusted."
+
+tbl_refuge_raw %>%
+  filter(condition != "all") %>%
+  mutate(
+    condition = factor(
+      condition,
+      levels = c("light", "dark", "during", "after")
+    ),
+    contrast = factor(
+      contrast,
+      levels = c(
+        "catfish / control",
+        "eel / control",
+        "catfish / eel",
+        "predator / control"
+      )
+    )
+  ) %>%
+  arrange(condition, contrast) %>%
+  transmute(
+    Condition = str_to_title(as.character(condition)),
+    Contrast = as.character(contrast),
+    `Odds ratio` = fmt_or(odds.ratio),
+    `95% CI` = fmt_ci(asymp.LCL, asymp.UCL),
+    p = fmt_p(p.value)
+  ) %>%
+  knitr::kable(align = "llrrr")
+```
+
+### Predicted probabilities
+```{r}
+#| label: tbl-refuge-predicted
+#| include: true
+#| tbl-cap: "Model-estimated probability of a kōura being in the refuge at an observation, by light condition and treatment, averaged over the during and after periods. Estimates are for a kōura with average baseline refuge use and average size, with random effects set to zero, so they are more extreme than raw group means."
+
+as.data.frame(pred_tl) %>%
+  transmute(
+    `Light condition` = str_to_title(as.character(light)),
+    Treatment = str_to_title(as.character(treatment)),
+    Probability = sprintf("%.2f", prob),
+    `95% CI` = fmt_ci(asymp.LCL, asymp.UCL)
+  ) %>%
+  knitr::kable(align = "llrr")
+```
+
+### Robustness check
+```{r}
+#| label: tbl-refuge-robustness
+#| include: true
+#| tbl-cap: "Treatment contrasts from an alternative model using a binomial distribution with an observation-level random effect in place of the beta-binomial distribution. Contrasts are averaged over light condition and period; confidence intervals and p-values are Šidák-adjusted."
+
+tidy_ct(ct_bin, "Binomial + OLRE") %>%
+  transmute(
+    Contrast = contrast,
+    `Odds ratio` = fmt_or(odds.ratio),
+    `95% CI` = fmt_ci(asymp.LCL, asymp.UCL),
+    p = fmt_p(p.value)
+  ) %>%
+  knitr::kable(align = "lrrr")
+```
+
+## Refuge figure
+```{r}
+#| label: fig-refuge-individual
 #| include: true
 #| fig-width: 7
-#| fig-height: 3.5
-#| fig-cap: "Predicted marginal probabilities of refuge use by treatment and experimental period in light and dark conditions. Results are shown separately for light (top) and dark (bottom) conditions, each fitted with a beta-binomial GLMM. Points represent model-estimated marginal means with 95% confidence intervals shown as error bars. Different letters (a, b) indicate statistically significant differences based on Tukey-adjusted pairwise comparisons within each factor. The dashed line at 0.5 marks the threshold where kōura spend half their time in refuge."
+#| fig-height: 4.5
+#| fig-cap: "Proportion of observations in which each kōura was in the refuge before, during and after predator exposure, by treatment and light condition. Thin grey lines are individual kōura (10 or 11 per panel); black lines and points are raw group means. Fish were present only in the during period, and control tanks received no fish."
 
-# Get predictions AND compute CLDs for both models
-# Light condition
-emm_treat_light_pred <- as.data.frame(emmeans(m_light, ~ treatment, type = "response")) %>%
-  mutate(condition = "Light", factor = "Treatment", x = str_to_title(treatment))
-cld_treat_light <- as.data.frame(multcomp::cld(emmeans(m_light, ~ treatment, type = "response"), 
-                                                Letters = letters, adjust = "sidak")) %>%
-  mutate(condition = "Light", factor = "Treatment", x = str_to_title(treatment))
+ind_data <- round_summary %>%
+  mutate(
+    p_refuge = n_refuge / n_total,
+    treatment = factor(
+      str_to_title(as.character(treatment)),
+      levels = c("Catfish", "Eel", "Control")
+    ),
+    light = factor(
+      str_to_title(as.character(light)),
+      levels = c("Light", "Dark")
+    ),
+    period = factor(
+      str_to_title(as.character(period)),
+      levels = c("Before", "During", "After")
+    )
+  )
 
-emm_period_light_pred <- as.data.frame(emmeans(m_light, ~ period, type = "response")) %>%
-  mutate(condition = "Light", factor = "Period", x = str_to_title(period))
-cld_period_light <- as.data.frame(multcomp::cld(emmeans(m_light, ~ period, type = "response"), 
-                                                 Letters = letters, adjust = "sidak")) %>%
-  mutate(condition = "Light", factor = "Period", x = str_to_title(period))
+ind_means <- ind_data %>%
+  group_by(light, treatment, period) %>%
+  summarise(mean_p = mean(p_refuge), .groups = "drop")
 
-# Dark condition
-emm_treat_dark_pred <- as.data.frame(emmeans(m_dark, ~ treatment, type = "response")) %>%
-  mutate(condition = "Dark", factor = "Treatment", x = str_to_title(treatment))
-cld_treat_dark <- as.data.frame(multcomp::cld(emmeans(m_dark, ~ treatment, type = "response"), 
-                                               Letters = letters, adjust = "sidak")) %>%
-  mutate(condition = "Dark", factor = "Treatment", x = str_to_title(treatment))
+fig_refuge_individual <- ggplot(ind_data, aes(x = period, y = p_refuge)) +
+  geom_line(
+    aes(group = exp_id),
+    colour = "grey60",
+    alpha = 0.5,
+    linewidth = 0.4
+  ) +
+  geom_line(
+    data = ind_means,
+    aes(y = mean_p, group = 1),
+    linewidth = 1
+  ) +
+  geom_point(data = ind_means, aes(y = mean_p), size = 2.5) +
+  facet_grid(light ~ treatment) +
+  scale_y_continuous(
+    "Proportion of observations in refuge",
+    limits = c(0, 1)
+  ) +
+  scale_x_discrete(NULL)
 
-emm_period_dark_pred <- as.data.frame(emmeans(m_dark, ~ period, type = "response")) %>%
-  mutate(condition = "Dark", factor = "Period", x = str_to_title(period))
-cld_period_dark <- as.data.frame(multcomp::cld(emmeans(m_dark, ~ period, type = "response"), 
-                                                Letters = letters, adjust = "sidak")) %>%
-  mutate(condition = "Dark", factor = "Period", x = str_to_title(period))
+ggsave(
+  file.path(out_dir, "fig-refuge-individual.png"),
+  fig_refuge_individual,
+  width = 7,
+  height = 4.5,
+  dpi = 300
+)
 
-# Combine all (Period first, Treatment second for left-to-right order)
-emm_all_stratified <- bind_rows(emm_period_light_pred, emm_treat_light_pred,
-                                emm_period_dark_pred, emm_treat_dark_pred) %>%
-  mutate(condition = factor(condition, levels = c("Light","Dark")),
-  factor = factor(factor, levels = c("Treatment", "Period")),
-  x = factor(x, levels = c("Catfish", "Eel", "Control", "Before", "During", "After")))
-
-
-cld_all_stratified <- bind_rows(cld_period_light, cld_treat_light,
-                                cld_period_dark, cld_treat_dark) %>%
-  mutate(condition = factor(condition, levels = c("Light","Dark")),
-  factor = factor(factor, levels = c("Treatment", "Period")),
-  x = factor(x, levels = c("Catfish", "Eel", "Control", "Before", "During", "After")))
-
-
-# Plot with letters
-emmeans_plot_stratified <- ggplot(emm_all_stratified, aes(x = x, y = prob, ymin = asymp.LCL, ymax = asymp.UCL)) +
-  geom_point(size = 3) +
-  geom_errorbar(width = 0.2) +
-  geom_text(data = cld_all_stratified, aes(x = x, y = asymp.UCL + 0.08, label = .group), inherit.aes = FALSE, size = 4) +
-  facet_grid(condition ~ factor, scales = "free_x") +
-  scale_y_continuous("Predicted probability of refuge use", limits = c(0, 1)) +
-  scale_x_discrete(NULL) +
-  geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey50") 
-
-ggsave(file.path(out_dir, "fig-emmeans-stratified.png"), emmeans_plot_stratified, width = 5, height = 4, dpi = 300)
-
-emmeans_plot_stratified
+fig_refuge_individual
 ```
 
 ```{r}
-#| label: fig-emmeans-treatment-plot
+#| label: fig-refuge-or
 #| include: true
-#| fig-width: 3
-#| fig-height: 3
+#| fig-width: 4
+#| fig-height: 4
+#| fig-cap: "Odds ratios (points) with 95% confidence intervals for kōura refuge use from the baseline-adjusted beta-binomial GLMM. Treatment contrasts are averaged over light condition and period; intervals for the three pairwise treatment contrasts are Šidák-adjusted, and the pooled predator contrast is unadjusted. The dashed line marks no difference (odds ratio = 1). Light condition was confounded with experimental round."
 
-emm_treat_light_pred <- as.data.frame(emmeans(m_light, ~ treatment, type = "response")) %>%
-  mutate(condition = "Light", x = str_to_title(treatment))
-cld_treat_light <- as.data.frame(multcomp::cld(emmeans(m_light, ~ treatment, type = "response"), 
-                                                Letters = letters, adjust = "sidak")) %>%
-  mutate(condition = "Light", x = str_to_title(treatment))
+or_data <- tbl_refuge_raw %>%
+  filter(condition == "all") %>%
+  mutate(
+    contrast = if_else(
+      contrast == "light / dark",
+      "light / dark rounds",
+      contrast
+    ),
+    contrast = str_to_sentence(contrast),
+    contrast = factor(
+      contrast,
+      levels = rev(c(
+        "Catfish / control",
+        "Eel / control",
+        "Catfish / eel",
+        "Predator / control",
+        "Light / dark rounds"
+      ))
+    ),
+    type = factor(
+      if_else(
+        contrast == "Light / dark rounds",
+        "Light condition",
+        "Treatment"
+      ),
+      levels = c("Treatment", "Light condition")
+    )
+  )
 
-emm_treat_dark_pred <- as.data.frame(emmeans(m_dark, ~ treatment, type = "response")) %>%
-  mutate(condition = "Dark", x = str_to_title(treatment))
-cld_treat_dark <- as.data.frame(multcomp::cld(emmeans(m_dark, ~ treatment, type = "response"), 
-                                               Letters = letters, adjust = "sidak")) %>%
-  mutate(condition = "Dark", x = str_to_title(treatment))
+fig_refuge_or <- ggplot(or_data, aes(x = odds.ratio, y = contrast)) +
+  geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
+  geom_pointrange(aes(xmin = asymp.LCL, xmax = asymp.UCL)) +
+  facet_grid(type ~ ., scales = "free_y", space = "free_y") +
+  scale_x_log10(
+    "Odds ratio (log scale)",
+    breaks = c(0.1, 0.3, 1, 3, 10, 30),
+    labels = c("0.1", "0.3", "1", "3", "10", "30")
+  ) +
+  scale_y_discrete(NULL)
 
-emm_treat_all <- bind_rows(emm_treat_light_pred, emm_treat_dark_pred) %>%
-  mutate(condition = factor(condition, levels = c("Dark", "Light")),
-         x = factor(x, levels = c("Catfish", "Eel", "Control")))
+ggsave(
+  file.path(out_dir, "fig-refuge-or.png"),
+  fig_refuge_or,
+  width = 6,
+  height = 3,
+  dpi = 300
+)
 
-cld_treat_all <- bind_rows(cld_treat_light, cld_treat_dark) %>%
-  mutate(condition = factor(condition, levels = c("Dark", "Light")),
-         x = factor(x, levels = c("Catfish", "Eel", "Control")))
-
-treat_plot <- ggplot(emm_treat_all, aes(x = x, y = prob, ymin = asymp.LCL, ymax = asymp.UCL)) +
-  geom_point(size = 3) +
-  geom_errorbar(width = 0.2) +
-  geom_text(data = cld_treat_all, aes(x = x, y = asymp.UCL + 0.08, label = .group), 
-            inherit.aes = FALSE, size = 4) +
-  facet_wrap(~ condition) +
-  scale_y_continuous("Predicted Probability of Refuge Use", limits = c(0, 1)) +
-  scale_x_discrete(NULL) +
-  geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey50")
-
-ggsave(file.path(out_dir, "fig-treatment-emmeans.png"), treat_plot, width = 4, height = 3, dpi = 300)
-
-treat_plot
-
+fig_refuge_or
 ```
 
 ## Summary table of koura used
@@ -509,25 +974,42 @@ treat_plot
 #| include: false
 #| tbl-cap: "Summary of kōura used in experiments"
 
-grps <- list(c("treatment","light"), "treatment", "light", character(0))
-tags <- c("treatment+light","treatment","light","overall")
+grps <- list(c("treatment", "light"), "treatment", "light", character(0))
+tags <- c("treatment+light", "treatment", "light", "overall")
 
-summary_animals <- Map(function(g, tag)
-  df_NCE_raw %>%
-    group_by(across(all_of(g))) %>%
-    summarise(n_trials = n(), mean_size = mean(size_mm1, na.rm=TRUE), sd_size = sd(size_mm1, na.rm=TRUE), min_size  = min(size_mm1, na.rm = TRUE), max_size = max(size_mm1, na.rm = TRUE), mean_weight = mean(weight_g1, na.rm=TRUE), sd_weight = sd(weight_g1,       na.rm=TRUE),min_weight = min(weight_g1, na.rm = TRUE),
-      max_weight = max(weight_g1, na.rm = TRUE),.groups="drop") %>%
-    mutate(grouping=tag) %>%
-    { if(!"treatment"%in%g) mutate(., treatment="All") else . } %>%
-    { if(!"light"%in%g)     mutate(., light="All")     else . },
-  grps, tags) %>%
+summary_animals <- Map(
+  function(g, tag) {
+    df_NCE_raw %>%
+      group_by(across(all_of(g))) %>%
+      summarise(
+        n_trials = n(),
+        mean_size = mean(size_mm1, na.rm = TRUE),
+        sd_size = sd(size_mm1, na.rm = TRUE),
+        min_size = min(size_mm1, na.rm = TRUE),
+        max_size = max(size_mm1, na.rm = TRUE),
+        mean_weight = mean(weight_g1, na.rm = TRUE),
+        sd_weight = sd(weight_g1, na.rm = TRUE),
+        min_weight = min(weight_g1, na.rm = TRUE),
+        max_weight = max(weight_g1, na.rm = TRUE),
+        .groups = "drop"
+      ) %>%
+      mutate(grouping = tag) %>%
+      {
+        if (!"treatment" %in% g) mutate(., treatment = "All") else .
+      } %>%
+      {
+        if (!"light" %in% g) mutate(., light = "All") else .
+      }
+  },
+  grps,
+  tags
+) %>%
   bind_rows() %>%
   select(grouping, treatment, light, everything()) %>%
-  arrange(factor(grouping, levels=tags), treatment, light)
+  arrange(factor(grouping, levels = tags), treatment, light)
 
 # need to make into nice table
 knitr::kable(summary_animals, digits = 2)
-
 ```
 
 ## Plots individual koura
@@ -536,31 +1018,38 @@ knitr::kable(summary_animals, digits = 2)
 #| include: false
 #| fig-width: 5
 #| fig-height: 5
-#| fig-cap: "your caption"
 
-
-loc_order <- c("ref_back","ref_open","ref_next","wall","floor","barrier")
-beh_order <- c("static","walk","swim","climb")
+loc_order <- c("ref_back", "ref_open", "ref_next", "wall", "floor", "barrier")
+beh_order <- c("static", "walk", "swim", "climb")
 
 koura_location_time <- koura_long %>%
-  mutate(location = factor(location, levels = loc_order), treatment = factor(treatment, levels = c("catfish", "eel", "control")))
+  mutate(
+    location = factor(location, levels = loc_order),
+    treatment = factor(treatment, levels = c("catfish", "eel", "control"))
+  )
 
 
 koura_behaviour_time <- koura_long %>%
-  mutate(behaviour = factor(behaviour, levels = beh_order), treatment = factor(treatment, levels = c("catfish", "eel", "control")))
+  mutate(
+    behaviour = factor(behaviour, levels = beh_order),
+    treatment = factor(treatment, levels = c("catfish", "eel", "control"))
+  )
 
 # --- Plots ---
 p_loc_time <- ggplot(koura_long_ref, aes(time, location, col = treatment)) +
-  geom_point() +  
+  geom_point() +
   geom_line(aes(group = koura_id)) +
   geom_vline(xintercept = c(60, 240), linetype = "dashed") +
   facet_wrap(koura_id ~ light) +
-  labs(x = "Time (min)", y = "Location")+
+  labs(x = "Time (min)", y = "Location") +
   theme(legend.position = "none")
 
-p_beh_time <- ggplot(koura_behaviour_time, aes(time, behaviour, col = treatment)) +
+p_beh_time <- ggplot(
+  koura_behaviour_time,
+  aes(time, behaviour, col = treatment)
+) +
   geom_point() +
-  geom_line(aes(group = koura_id))+
+  geom_line(aes(group = koura_id)) +
   geom_vline(xintercept = c(60, 240), linetype = "dashed") +
   facet_wrap(koura_id ~ light) +
   labs(x = "Time (min)", y = "Behaviour")
@@ -568,7 +1057,6 @@ p_beh_time <- ggplot(koura_behaviour_time, aes(time, behaviour, col = treatment)
 # --- Combine ---
 koura_time_plot <- p_loc_time + p_beh_time
 koura_time_plot
-
 ```
 
 ## Koura length refuge use
@@ -578,36 +1066,49 @@ koura_time_plot
 
 # Calculate proportion of time each koura spent in refuge (overall)
 refuge_by_koura <- koura_long_ref %>%
-  group_by(exp_id , treatment, size_mm1) %>%
-  summarise(
-    total_obs = n(),
-    refuge_obs = sum(location == "refuge", na.rm = TRUE),
-    prop_refuge = refuge_obs / total_obs,
-    .groups = "drop"
-  )
+     group_by(exp_id, treatment, size_mm1) %>%
+     summarise(
+          total_obs = n(),
+          refuge_obs = sum(location == "refuge", na.rm = TRUE),
+          prop_refuge = refuge_obs / total_obs,
+          .groups = "drop"
+     )
 
 # Check what you have
 print(refuge_by_koura)
 
 # Spearman correlation - separate by treatment
 cor_catfish <- refuge_by_koura %>% filter(treatment == "catfish")
-cor_eel     <- refuge_by_koura %>% filter(treatment == "eel")
+cor_eel <- refuge_by_koura %>% filter(treatment == "eel")
 cor_control <- refuge_by_koura %>% filter(treatment == "control")
 
 # Run Spearman tests
-spearman_catfish <- cor.test(cor_catfish$size_mm1, cor_catfish$prop_refuge, 
-                              method = "spearman")
-spearman_eel     <- cor.test(cor_eel$size_mm1,     cor_eel$prop_refuge,     
-                              method = "spearman")
-spearman_control <- cor.test(cor_control$size_mm1, cor_control$prop_refuge, 
-                              method = "spearman")
+spearman_catfish <- cor.test(
+     cor_catfish$size_mm1,
+     cor_catfish$prop_refuge,
+     method = "spearman"
+)
+spearman_eel <- cor.test(
+     cor_eel$size_mm1,
+     cor_eel$prop_refuge,
+     method = "spearman"
+)
+spearman_control <- cor.test(
+     cor_control$size_mm1,
+     cor_control$prop_refuge,
+     method = "spearman"
+)
 
 # Print results
 spearman_catfish
 spearman_eel
 spearman_control
 
-p_raw <- c(spearman_catfish$p.value, spearman_eel$p.value, spearman_control$p.value)
+p_raw <- c(
+     spearman_catfish$p.value,
+     spearman_eel$p.value,
+     spearman_control$p.value
+)
 p.adjust(p_raw, method = "bonferroni")
 
 # Extract formatted p-values and correlations
@@ -619,23 +1120,37 @@ p_adj <- p.adjust(p_raw, method = "bonferroni")
 # Optional quick scatter plots to visualise
 par(mfrow = c(1, 3))
 
-plot(cor_catfish$size_mm1, cor_catfish$prop_refuge,
-     main = "Catfish", xlab = "Size (mm)", ylab = "Proportion time in refuge",
-     pch = 19)
+plot(
+     cor_catfish$size_mm1,
+     cor_catfish$prop_refuge,
+     main = "Catfish",
+     xlab = "Size (mm)",
+     ylab = "Proportion time in refuge",
+     pch = 19
+)
 abline(lm(prop_refuge ~ size_mm1, data = cor_catfish), col = "red")
 
-plot(cor_eel$size_mm1, cor_eel$prop_refuge,
-     main = "Eel", xlab = "Size (mm)", ylab = "Proportion time in refuge",
-     pch = 19)
+plot(
+     cor_eel$size_mm1,
+     cor_eel$prop_refuge,
+     main = "Eel",
+     xlab = "Size (mm)",
+     ylab = "Proportion time in refuge",
+     pch = 19
+)
 abline(lm(prop_refuge ~ size_mm1, data = cor_eel), col = "green")
 
-plot(cor_control$size_mm1, cor_control$prop_refuge,
-     main = "Control", xlab = "Size (mm)", ylab = "Proportion time in refuge",
-     pch = 19)
+plot(
+     cor_control$size_mm1,
+     cor_control$prop_refuge,
+     main = "Control",
+     xlab = "Size (mm)",
+     ylab = "Proportion time in refuge",
+     pch = 19
+)
 abline(lm(prop_refuge ~ size_mm1, data = cor_control), col = "blue")
 
 par(mfrow = c(1, 1))
-
 ```
 
 
@@ -644,15 +1159,17 @@ par(mfrow = c(1, 1))
 #| label: koura-before-behaviour
 #| include: false
 
-df_before <- koura_long_ref %>% 
-  filter(period =="before") %>%
+df_before <- koura_long_ref %>%
+  filter(period == "before") %>%
   filter(!is.na(location), location != "") %>%
   count(exp_id, treatment, light, location = location, name = "n") %>%
   group_by(exp_id) %>%
   mutate(prop = n / sum(n)) %>%
   ungroup() %>%
-  mutate(treatment = factor(treatment, levels = c("catfish","eel","control")),
-    location  = factor(location,  levels = c("refuge","open"))) %>%
+  mutate(
+    treatment = factor(treatment, levels = c("catfish", "eel", "control")),
+    location = factor(location, levels = c("refuge", "open"))
+  ) %>%
   filter(location == "refuge")
 
 # Coefficient of Variation (CV)
@@ -662,7 +1179,6 @@ before_cv_ref <- df_before %>%
 
 #leveneTest(prop ~ light, data = df_before)
 #fligner.test(prop ~ light, data = df_before)
-
 
 time_compare <- koura_long_ref %>%
   filter(time == 5 | time == 60) %>%
@@ -690,12 +1206,14 @@ rownames(cont_table) <- c("time_5", "time_60")
 
 df_feeding <- df_Feeding_raw %>%
   filter(sex != "F") %>%
-  mutate(pellets_eaten_24h = total_fed - left_after_24h,
+  mutate(
+    pellets_eaten_24h = total_fed - left_after_24h,
     pellets_per_g = pellets_eaten_24h / weight_g,
     koura_id = as.factor(koura_id),
     treatment = as.factor(treatment),
     day_starve = as.factor(day_starve),
-    treatment = factor(treatment, levels = c("catfish", "eel", "control")))
+    treatment = factor(treatment, levels = c("catfish", "eel", "control"))
+  )
 
 
 # summary table
@@ -703,7 +1221,7 @@ feeding_summary <- df_feeding %>%
   group_by(treatment, day_starve) %>%
   summarise(
     mean = round(mean(pellets_per_g, na.rm = TRUE), 3),
-    se   = round(sd(pellets_per_g, na.rm = TRUE) / sqrt(n()), 3),
+    se = round(sd(pellets_per_g, na.rm = TRUE) / sqrt(n()), 3),
     .groups = "drop"
   )
 
@@ -713,7 +1231,10 @@ get_mean_se <- function(trt, starve) {
   paste0(row$mean, " ± ", row$se)
 }
 
-knitr::kable(feeding_summary, col.names = c("Treatment", "Days starved", "Mean (pellets/g)", "SE"))
+knitr::kable(
+  feeding_summary,
+  col.names = c("Treatment", "Days starved", "Mean (pellets/g)", "SE")
+)
 ```
 
 ## Feeding plot
@@ -724,18 +1245,48 @@ knitr::kable(feeding_summary, col.names = c("Treatment", "Days starved", "Mean (
 #| fig-height: 4
 #| fig-cap: "Mean (±SE) kōura feeding rate (pellets consumed per gram wet weight kōura) across predator treatments (catfish, eel, control) and starvation periods (0, 3, and 4 days)."
 
-feeding_plot <- ggplot(df_feeding, aes(x = factor(day_starve),  y = pellets_per_g, fill = treatment)) +
-  stat_summary(fun = mean, geom = "bar", position = position_dodge(0.9), colour = "black", linewidth = 0.4, pattern_fill = "black",pattern_colour = "black", pattern_density = 0.3, pattern_spacing = 0.05) +
-  stat_summary(fun.data = mean_se, geom = "errorbar", width = 0.25, linewidth = 0.5,  position = position_dodge(0.9)) +
-  scale_fill_manual(values = c("catfish" = "gray20",  "eel"  = "grey40",  "control" = "grey60"),
-                   labels = c("catfish" = "Catfish", "eel" = "Eel", "control" = "Control")) +
-  labs(x = "Starvation period (days)",  y = "Feeding rate (pellets consumed g/WW)",  fill = "Treatment") +
+feeding_plot <- ggplot(
+  df_feeding,
+  aes(x = factor(day_starve), y = pellets_per_g, fill = treatment)
+) +
+  stat_summary(
+    fun = mean,
+    geom = "bar",
+    position = position_dodge(0.9),
+    colour = "black",
+    linewidth = 0.4,
+    pattern_fill = "black",
+    pattern_colour = "black",
+    pattern_density = 0.3,
+    pattern_spacing = 0.05
+  ) +
+  stat_summary(
+    fun.data = mean_se,
+    geom = "errorbar",
+    width = 0.25,
+    linewidth = 0.5,
+    position = position_dodge(0.9)
+  ) +
+  scale_fill_manual(
+    values = c("catfish" = "gray20", "eel" = "grey40", "control" = "grey60"),
+    labels = c("catfish" = "Catfish", "eel" = "Eel", "control" = "Control")
+  ) +
+  labs(
+    x = "Starvation period (days)",
+    y = "Feeding rate (pellets consumed g/WW)",
+    fill = "Treatment"
+  ) +
   theme(legend.position = "right")
 
-ggsave(file.path(out_dir, "fig-feeding-plot.png"), feeding_plot, width = 5, height = 4, dpi = 300)
+ggsave(
+  file.path(out_dir, "fig-feeding-plot.png"),
+  feeding_plot,
+  width = 5,
+  height = 4,
+  dpi = 300
+)
 
 feeding_plot
-
 ```
 
 ## Feeding stats
@@ -746,27 +1297,35 @@ feeding_plot
 # Model selection on LMER models
 feeding_models_lmer <- list(
   m0 = lmer(pellets_per_g ~ 1 + (1 | exp_tank), data = df_feeding),
-  m1 = lmer(pellets_per_g ~ treatment * day_starve + (1 | exp_tank), data = df_feeding),
-  m2 = lmer(pellets_per_g ~ treatment + day_starve + (1 | exp_tank), data = df_feeding),
+  m1 = lmer(
+    pellets_per_g ~ treatment * day_starve + (1 | exp_tank),
+    data = df_feeding
+  ),
+  m2 = lmer(
+    pellets_per_g ~ treatment + day_starve + (1 | exp_tank),
+    data = df_feeding
+  ),
   m5 = lmer(pellets_per_g ~ treatment + (1 | exp_tank), data = df_feeding),
-  m6 = lmer(pellets_per_g ~ day_starve + (1 | exp_tank), data = df_feeding))
+  m6 = lmer(pellets_per_g ~ day_starve + (1 | exp_tank), data = df_feeding)
+)
 
 comparison_lmer <- data.frame(
-  model  = names(feeding_models_lmer),
-  AIC    = sapply(feeding_models_lmer, AIC),
-  BIC    = sapply(feeding_models_lmer, BIC),
+  model = names(feeding_models_lmer),
+  AIC = sapply(feeding_models_lmer, AIC),
+  BIC = sapply(feeding_models_lmer, BIC),
   logLik = sapply(feeding_models_lmer, \(m) as.numeric(logLik(m))),
-  AICc   = sapply(feeding_models_lmer, AICc),
-  k      = sapply(feeding_models_lmer, \(m) attr(logLik(m), "df"))) %>%
+  AICc = sapply(feeding_models_lmer, AICc),
+  k = sapply(feeding_models_lmer, \(m) attr(logLik(m), "df"))
+) %>%
   arrange(AICc) %>%
   mutate(delta_AICc = round(AICc - min(AICc), 2))
 
 print(comparison_lmer)
 
 # Best model by AICc: m0 (intercept-only, delta_AICc = 0.00)
-# However, m6 (day_starve only, delta_AICc = 0.86) is retained as it is 
-# biologically interpretable and accounts for tank-level variation while 
-# testing starvation effects. Treatment does not improve model fit 
+# However, m6 (day_starve only, delta_AICc = 0.86) is retained as it is
+# biologically interpretable and accounts for tank-level variation while
+# testing starvation effects. Treatment does not improve model fit
 # (m2 delta_AICc = 14.38, m1 delta_AICc = 32.07).
 
 # Final model with tank as random effect
@@ -781,7 +1340,7 @@ p_day_starve4 <- round(summary_lmm$coefficients["day_starve4", "Pr(>|t|)"], 4)
 p_shapiro_feed <- round(shapiro.test(residuals(lmm_feed))$p.value, 3)
 
 # emmeans for inline values
-emm_feed_df <- as.data.frame(emmeans(lmm_feed, ~ day_starve)) %>%
+emm_feed_df <- as.data.frame(emmeans(lmm_feed, ~day_starve)) %>%
   mutate(across(where(is.numeric), round, 3))
 
 # Model diagnostics for lmer
@@ -793,7 +1352,7 @@ par(mfrow = c(1, 1))
 shapiro.test(residuals(lmm_feed))
 
 # Pairwise comparisons for day_starve (Tukey-adjusted)
-emm_day_starve <- emmeans(lmm_feed, ~ day_starve)
+emm_day_starve <- emmeans(lmm_feed, ~day_starve)
 pairs(emm_day_starve, adjust = "tukey")
 
 # Stratified analysis by starvation period (to avoid confounding)
@@ -811,9 +1370,9 @@ summary(lm_day3)
 summary(lm_day4)
 
 # Pairwise comparisons for treatment within each starvation period
-pairs(emmeans(lm_day0, ~ treatment), adjust = "tukey")
-pairs(emmeans(lm_day3, ~ treatment), adjust = "tukey")
-pairs(emmeans(lm_day4, ~ treatment), adjust = "tukey")
+pairs(emmeans(lm_day0, ~treatment), adjust = "tukey")
+pairs(emmeans(lm_day3, ~treatment), adjust = "tukey")
+pairs(emmeans(lm_day4, ~treatment), adjust = "tukey")
 
 # Check normality of residuals for each
 shapiro.test(residuals(lm_day0))
@@ -841,13 +1400,12 @@ p_day3_treat <- round(anova(lm_day3)[1, "Pr(>F)"], 4)
 p_day4_treat <- round(anova(lm_day4)[1, "Pr(>F)"], 4)
 
 # Get means from day 4 stratified model
-emm_day4 <- as.data.frame(emmeans(lm_day4, ~ treatment))
+emm_day4 <- as.data.frame(emmeans(lm_day4, ~treatment))
 
 get_feed_mean_se <- function(treatment_name) {
   row <- emm_day4 %>% filter(treatment == treatment_name)
   paste0(round(row$emmean, 3), " ± ", round(row$SE, 3))
 }
-
 ```
 
 ### feeding anova tbl
@@ -860,17 +1418,27 @@ get_feed_mean_se <- function(treatment_name) {
 summary_lmm <- summary(lmm_feed)
 feed_summary <- as.data.frame(summary_lmm$coefficients) %>%
   rownames_to_column("term") %>%
-  mutate(across(where(is.numeric), round, 3),
-         term = recode(term,
-                        "(Intercept)" = "Intercept",
-                        "day_starve3" = "Day 3",
-                        "day_starve4" = "Day 4"))
+  mutate(
+    across(where(is.numeric), round, 3),
+    term = recode(
+      term,
+      "(Intercept)" = "Intercept",
+      "day_starve3" = "Day 3",
+      "day_starve4" = "Day 4"
+    )
+  )
 
-write.csv(feed_summary, file.path(out_dir, "tbl-feeding-summary.csv"), row.names = FALSE)
+write.csv(
+  feed_summary,
+  file.path(out_dir, "tbl-feeding-summary.csv"),
+  row.names = FALSE
+)
 
-knitr::kable(feed_summary, 
-             col.names = c("Term", "Estimate", "Std. Error", "df", "t value", "p value"),
-             digits = 3)
+knitr::kable(
+  feed_summary,
+  col.names = c("Term", "Estimate", "Std. Error", "df", "t value", "p value"),
+  digits = 3
+)
 ```
 
 # Session info
